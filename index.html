@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Aakash Annadurai — AI/ML Engineer. Supervised learning, anomaly detection, deep generative models. Portfolio terminal.">
+<title>Aakash Annadurai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ── PALETTE (Amber on Dark Brown) ── */
+:root {
+  --bg: #1A1208;
+  --primary: #F0A500;
+  --dim: #8A5E00;
+  --border: #3D2800;
+  --accent: #FFD166;
+  --sidebar-w: 180px;
+  --header-h: 38px;
+  --status-h: 24px;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); }
+html { scrollbar-width: thin; scrollbar-color: var(--border) var(--bg); }
+
+/* ── BASE ── */
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.8;
+  color: var(--primary);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── SCANLINES (subtle) ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+}
+
+/* ── CURSOR BLINK ── */
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.cursor {
+  display: inline-block;
+  animation: blink 1s step-end infinite;
+  color: var(--primary);
+}
+
+/* ═══════════════════════════════════════
+   BOOT SEQUENCE
+   ═══════════════════════════════════════ */
+#boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px 60px;
+  transition: opacity 0.5s;
+}
+#boot-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+#boot-lines {
+  max-width: 620px;
+}
+#boot-lines .boot-line {
+  white-space: pre;
+  min-height: 1.8em;
+  color: var(--primary);
+}
+#skip-boot {
+  position: fixed;
+  top: 12px;
+  right: 18px;
+  z-index: 1001;
+  color: var(--dim);
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  background: none;
+  border: 1px solid var(--border);
+  padding: 2px 10px;
+  cursor: pointer;
+}
+#skip-boot:hover { color: var(--primary); border-color: var(--dim); }
+
+/* ═══════════════════════════════════════
+   MAIN LAYOUT (hidden until boot done)
+   ═══════════════════════════════════════ */
+#main-app {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+  height: 100vh;
+  overflow: hidden;
+}
+#main-app.visible {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+}
+
+/* ── SHELL HEADER ── */
+#shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+  font-size: 12px;
+}
+#shell-header .prompt-label { color: var(--dim); white-space: nowrap; }
+#shell-header .breadcrumb { color: var(--primary); }
+#shell-header .clock { color: var(--dim); white-space: nowrap; }
+
+/* ── BODY WRAP (sidebar + content) ── */
+#body-wrap {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 0;
+  overflow-y: auto;
+  flex-shrink: 0;
+  background: var(--bg);
+}
+#sidebar nav ul { list-style: none; }
+#sidebar nav li {
+  display: block;
+}
+#sidebar nav li a {
+  display: block;
+  padding: 4px 14px;
+  color: var(--primary);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  border-left: 2px solid transparent;
+}
+#sidebar nav li a:hover {
+  background: rgba(240,165,0,0.06);
+}
+#sidebar nav li a.active {
+  background: var(--accent);
+  color: var(--bg);
+  border-left-color: var(--accent);
+  font-weight: 500;
+}
+#sidebar nav li a .shortcut {
+  color: var(--dim);
+  font-size: 10px;
+  margin-left: 4px;
+}
+#sidebar nav li a.active .shortcut {
+  color: var(--bg);
+  opacity: 0.6;
+}
+#sidebar .sidebar-footer {
+  padding: 8px 14px;
+  font-size: 10px;
+  color: var(--dim);
+}
+
+/* ── CONTENT ── */
+#content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 32px 80px 32px;
+  scroll-behavior: smooth;
+}
+
+/* ── SECTION STYLING ── */
+.section {
+  margin-bottom: 48px;
+}
+.section-header {
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  margin-bottom: 4px;
+  white-space: pre;
+  min-height: 1.8em;
+}
+.section-rule {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+/* ── ABOUT ── */
+.about-top {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+.ascii-art {
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: pre;
+  flex-shrink: 0;
+}
+.about-identity .name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+.about-identity .title-line {
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: 10px;
+}
+.about-bio {
+  margin-bottom: 14px;
+  max-width: 640px;
+}
+.about-links span {
+  display: inline-block;
+  margin-right: 20px;
+  margin-bottom: 4px;
+}
+.about-links .link-key {
+  color: var(--dim);
+}
+
+/* ── EXPERIENCE & EDUCATION ── */
+.exp-entry, .edu-entry {
+  margin-bottom: 18px;
+}
+.exp-header, .edu-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+.exp-date, .edu-date {
+  color: var(--dim);
+  font-size: 11px;
+  min-width: 170px;
+}
+.exp-role, .edu-degree {
+  color: var(--accent);
+  font-weight: 500;
+}
+.exp-company, .edu-school {
+  color: var(--primary);
+}
+.exp-detail, .edu-detail {
+  padding-left: 20px;
+  color: var(--primary);
+  font-size: 12px;
+}
+.tree-branch {
+  color: var(--dim);
+  margin-right: 4px;
+}
+
+/* ── PROJECTS ── */
+.project-card {
+  border: 1px solid var(--border);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  border-radius: 1px;
+  transition: border-color 0.2s;
+}
+.project-card:hover {
+  border-color: var(--accent);
+}
+.project-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.project-name {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 13px;
+}
+.project-year {
+  color: var(--dim);
+  font-size: 11px;
+}
+.project-stack {
+  font-size: 11px;
+  color: var(--dim);
+  margin-bottom: 10px;
+}
+.project-stack .tag {
+  color: var(--primary);
+  margin-right: 2px;
+}
+.project-bullets {
+  list-style: none;
+  font-size: 12px;
+}
+.project-bullets li {
+  padding-left: 14px;
+  position: relative;
+  margin-bottom: 4px;
+}
+.project-bullets li::before {
+  content: '-';
+  position: absolute;
+  left: 0;
+  color: var(--dim);
+}
+.metric {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ── GITHUB REPOS ── */
+.repos-subheader {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+  margin-top: 32px;
+  margin-bottom: 4px;
+}
+.repos-subheader-rule {
+  border: none;
+  border-top: 1px dashed var(--border);
+  margin-bottom: 12px;
+}
+.repos-loading {
+  color: var(--dim);
+  font-size: 11px;
+  padding: 8px 0;
+}
+.repo-card {
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  margin-bottom: 10px;
+  border-radius: 1px;
+  transition: border-color 0.2s;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+.repo-card:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.repo-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.repo-name {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 12px;
+}
+.repo-lang {
+  color: var(--dim);
+  font-size: 10px;
+}
+.repo-desc {
+  font-size: 11px;
+  color: var(--primary);
+  opacity: 0.85;
+  margin-bottom: 4px;
+  line-height: 1.6;
+}
+.repo-meta {
+  font-size: 10px;
+  color: var(--dim);
+}
+.repo-meta span {
+  margin-right: 12px;
+}
+
+/* ── PUBLICATIONS ── */
+.pub-entry {
+  margin-bottom: 20px;
+}
+.pub-year {
+  color: var(--dim);
+  font-size: 11px;
+}
+.pub-title {
+  color: var(--primary);
+  font-weight: 500;
+  font-size: 13px;
+}
+.pub-authors {
+  color: var(--dim);
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.pub-status, .pub-metrics {
+  font-size: 12px;
+}
+.pub-label {
+  color: var(--dim);
+}
+
+/* ── SKILLS ── */
+.skill-category {
+  margin-bottom: 16px;
+}
+.skill-cat-name {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+.skill-items {
+  padding-left: 20px;
+  font-size: 12px;
+  color: var(--primary);
+}
+
+/* ── CONTACT ── */
+.contact-prompt {
+  margin-bottom: 6px;
+}
+.contact-prompt .prompt-sym {
+  color: var(--dim);
+}
+.contact-value {
+  padding-left: 20px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+/* ── FOOTER ── */
+#page-footer {
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--dim);
+  flex-shrink: 0;
+}
+
+/* ── STATUS BAR ── */
+#status-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--status-h);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 10px;
+  color: var(--dim);
+  z-index: 100;
+}
+#status-bar .status-section { color: var(--primary); font-size: 10px; }
+
+/* ── MOBILE MENU ── */
+#mobile-menu-btn {
+  display: none;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+#mobile-menu-btn:hover { border-color: var(--dim); }
+
+#mobile-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg);
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+#mobile-overlay.open { display: flex; }
+#mobile-overlay a {
+  color: var(--primary);
+  font-size: 14px;
+  padding: 6px 20px;
+  text-decoration: none;
+}
+#mobile-overlay a:hover { color: var(--accent); }
+#mobile-close {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════ */
+@media (max-width: 768px) {
+  #sidebar { display: none; }
+  #mobile-menu-btn { display: inline-block; }
+  #content-area { padding: 16px 14px 80px 14px; }
+  .about-top { flex-direction: column; gap: 10px; }
+  .exp-date, .edu-date { min-width: auto; }
+  #shell-header .prompt-label { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ BOOT SCREEN ══ -->
+<div id="boot-screen">
+  <button id="skip-boot">[SKIP]</button>
+  <div id="boot-lines">
+    <div class="boot-line" data-text="> AAKASH_OS v2.6 — initializing..."></div>
+    <div class="boot-line" data-text="> loading: ml_modules.............. OK"></div>
+    <div class="boot-line" data-text="> loading: project_registry........ OK"></div>
+    <div class="boot-line" data-text="> loading: publications_db......... OK"></div>
+    <div class="boot-line" data-text="> mounting: /portfolio............. DONE"></div>
+    <div class="boot-line" data-text="> Welcome. Type [help] to begin or press any key."></div>
+  </div>
+</div>
+
+<!-- ══ MAIN APP ══ -->
+<div id="main-app">
+
+  <!-- SHELL HEADER -->
+  <div id="shell-header">
+    <span class="prompt-label">AAKASH@portfolio:~$</span>
+    <button id="mobile-menu-btn">[MENU]</button>
+    <span class="breadcrumb" id="breadcrumb">~/home</span>
+    <span class="clock"><span id="sys-clock"></span> <span class="cursor">&#9612;</span></span>
+  </div>
+
+  <!-- BODY -->
+  <div id="body-wrap">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+      <nav>
+        <ul>
+          <li><a href="#home" data-idx="0" class="active"><span class="shortcut">[1]</span> [~] home</a></li>
+          <li><a href="#about" data-idx="1"><span class="shortcut">[2]</span> [/about] profile</a></li>
+          <li><a href="#experience" data-idx="2"><span class="shortcut">[3]</span> [/exp] experience</a></li>
+          <li><a href="#education" data-idx="3"><span class="shortcut">[4]</span> [/edu] education</a></li>
+          <li><a href="#projects" data-idx="4"><span class="shortcut">[5]</span> [/projects] projects</a></li>
+          <li><a href="#publications" data-idx="5"><span class="shortcut">[6]</span> [/pub] publications</a></li>
+          <li><a href="#skills" data-idx="6"><span class="shortcut">[7]</span> [/skills] skills</a></li>
+          <li><a href="#contact" data-idx="7"><span class="shortcut">[8]</span> [/contact] contact</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar-footer">CyberOS</div>
+    </aside>
+
+    <!-- CONTENT -->
+    <main id="content-area">
+
+      <!-- HOME -->
+      <section class="section" id="home">
+        <div class="section-header" data-label="$ HOME">$ HOME</div>
+        <hr class="section-rule">
+        <p style="margin-bottom:8px;">AAKASH_OS v2.6 ready.</p>
+        <p>System loaded. Navigate sections via sidebar or keys <span style="color:var(--dim)">[1-8]</span>.</p>
+        <p style="margin-top:8px;color:var(--dim);">Last login: <span id="last-login"></span> on tty1</p>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="section" id="about">
+        <div class="section-header" data-label="$ ABOUT"></div>
+        <hr class="section-rule">
+        <div class="about-top">
+          <div class="ascii-art">
+ #####    #####
+##   ##  ##   ##
+#######  #######
+##   ##  ##   ##
+##   ##  ##   ##</div>
+          <div class="about-identity">
+            <div class="name">AAKASH ANNADURAI</div>
+            <div class="title-line">AI-ML ENGINEER</div>
+          </div>
+        </div>
+        <p class="about-bio">AI/ML Engineer candidate specializing in Machine Learning, anomaly detection, and deep learning. Pursuing PGP in AI at VIT Bangalore. Open to internships and junior roles.</p>
+        <div class="about-links">
+          <span><span class="link-key">[L]</span> <a href="https://linkedin.com/in/aakash-annadurai" target="_blank" rel="noopener">linkedin.com/in/aakash-annadurai</a></span>
+          <span><span class="link-key">[E]</span> <a href="mailto:aakashannadurai7@gmail.com">aakashannadurai7@gmail.com</a></span>
+          <span><span class="link-key">[M]</span> +91 86105 23216</span>
+        </div>
+      </section>
+
+      <!-- EXPERIENCE -->
+      <section class="section" id="experience">
+        <div class="section-header" data-label="$ EXPERIENCE"></div>
+        <hr class="section-rule">
+        <div class="exp-entry">
+          <div class="exp-header">
+            <span class="exp-date">[JAN 2025 – MAY 2025]</span>
+            <span class="exp-role">Junior SDE</span>
+            <span class="exp-company">· Three Dots Software Development</span>
+          </div>
+          <div class="exp-detail"><span class="tree-branch">&#9492;&#9472;</span>React frontend for warehouse management system (3+ workflows)</div>
+          <div class="exp-detail"><span class="tree-branch">&#9492;&#9472;</span>Delivered 4 Agile sprints with team of 5 · Git · modular design patterns</div>
+        </div>
+      </section>
+
+      <!-- EDUCATION -->
+      <section class="section" id="education">
+        <div class="section-header" data-label="$ EDUCATION"></div>
+        <hr class="section-rule">
+        <div class="edu-entry">
+          <div class="edu-header">
+            <span class="edu-date">[2025–PRESENT]</span>
+            <span class="edu-degree">PGP Artificial Intelligence</span>
+            <span class="edu-school">· VIT Bangalore · CGPA: <span class="metric">10.0</span></span>
+          </div>
+        </div>
+        <div class="edu-entry">
+          <div class="edu-header">
+            <span class="edu-date">[2019–2025]</span>
+            <span class="edu-degree">B.Tech Chemical Engineering</span>
+            <span class="edu-school">· SASTRA University · CGPA: 6.3</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROJECTS -->
+      <section class="section" id="projects">
+        <div class="section-header" data-label="$ PROJECTS"></div>
+        <hr class="section-rule">
+
+        <!-- Project 1 -->
+        <div class="project-card">
+          <div class="project-title-row">
+            <span class="project-name">Unsupervised Network Intrusion Detection System</span>
+            <span class="project-year">2026</span>
+          </div>
+          <div class="project-stack">STACK: <span class="tag">[Python]</span> <span class="tag">[PyTorch]</span> <span class="tag">[VAE]</span> <span class="tag">[Isolation Forest]</span> <span class="tag">[HDBSCAN]</span> <span class="tag">[SHAP]</span> <span class="tag">[Flask]</span> <span class="tag">[NSL-KDD]</span> <span class="tag">[UNSW-NB15]</span> <span class="tag">[ADWIN]</span> <span class="tag">[MITRE ATT&CK]</span></div>
+          <ul class="project-bullets">
+            <li>Stacked ensemble (VAE + Isolation Forest [w=<span class="metric">0.835</span>] + HDBSCAN): ROC-AUC <span class="metric">0.716</span>, Precision <span class="metric">64.3%</span>, Specificity <span class="metric">82.6%</span> on 125,973-record UNSW-NB15</li>
+            <li>Zero attack labels used — pure unsupervised detection</li>
+            <li>Deployed Flask app with SHAP explainability, ADWIN drift monitoring, and MITRE ATT&CK alert mapping</li>
+          </ul>
+        </div>
+
+        <!-- Project 2 -->
+        <div class="project-card">
+          <div class="project-title-row">
+            <span class="project-name">F1 Pitstop Strategy Simulator</span>
+            <span class="project-year">2025</span>
+          </div>
+          <div class="project-stack">STACK: <span class="tag">[Python]</span> <span class="tag">[FastF1]</span> <span class="tag">[Polynomial Regression]</span> <span class="tag">[Random Forest]</span> <span class="tag">[Gradient Boosting]</span> <span class="tag">[Streamlit]</span></div>
+          <ul class="project-bullets">
+            <li>Physics Correction Engine isolated tyre degradation from telemetry noise</li>
+            <li>Polynomial Regression R²=<span class="metric">0.72</span> / RMSE=<span class="metric">0.28</span> — outperformed RF (<span class="metric">0.68</span>) and GBM (<span class="metric">0.65</span>)</li>
+            <li>3 seasons of F1 data · interactive Streamlit dashboard · 1,000+ pit-stop scenarios</li>
+          </ul>
+        </div>
+
+        <!-- Project 3 -->
+        <div class="project-card">
+          <div class="project-title-row">
+            <span class="project-name">Loan Repayment Prediction</span>
+            <span class="project-year">2025</span>
+          </div>
+          <div class="project-stack">STACK: <span class="tag">[Python]</span> <span class="tag">[Random Forest]</span> <span class="tag">[Logistic Regression]</span> <span class="tag">[Stacking Ensemble]</span> <span class="tag">[Scikit-learn]</span></div>
+          <ul class="project-bullets">
+            <li>Random Forest <span class="metric">89.6%</span> accuracy on 20,000-record dataset vs Logistic Regression (<span class="metric">88.0%</span>)</li>
+            <li>Full pipeline: OneHotEncoding · StandardScaler · 80/20 train-test split</li>
+          </ul>
+        </div>
+
+        <!-- Project 4 -->
+        <div class="project-card">
+          <div class="project-title-row">
+            <span class="project-name">Unsupervised Voice Clustering</span>
+            <span class="project-year">2026 — Publication</span>
+          </div>
+          <div class="project-stack">STACK: <span class="tag">[Python]</span> <span class="tag">[WaveLM]</span> <span class="tag">[Wav2Vec 2.0]</span> <span class="tag">[OpenSMILE]</span> <span class="tag">[UMAP]</span> <span class="tag">[HDBSCAN]</span></div>
+          <ul class="project-bullets">
+            <li>Silhouette Score <span class="metric">0.627</span> · DB-Index <span class="metric">0.358</span></li>
+            <li>UMAP→HDBSCAN pipeline for speaker embedding clustering</li>
+            <li>Accepted — Conference Presentation Pending, April 2026</li>
+          </ul>
+        </div>
+
+        <!-- Project 5 -->
+        <div class="project-card">
+          <div class="project-title-row">
+            <span class="project-name">Lifestyle Segmentation</span>
+            <span class="project-year">2025</span>
+          </div>
+          <div class="project-stack">STACK: <span class="tag">[Python]</span> <span class="tag">[K-Means]</span> <span class="tag">[PCA]</span> <span class="tag">[Silhouette Analysis]</span> <span class="tag">[HDBSCAN]</span> <span class="tag">[EDA]</span></div>
+          <ul class="project-bullets">
+            <li>K-Means + PCA segmented 4 lifestyle profiles from obesity behavioral data</li>
+            <li>Silhouette Score <span class="metric">0.652</span> · 2 PCA components explaining <span class="metric">67%</span> variance</li>
+          </ul>
+        </div>
+
+        <!-- Project 6 -->
+        <div class="project-card">
+          <div class="project-title-row">
+            <span class="project-name">Sleep Efficiency Prediction</span>
+            <span class="project-year">2024</span>
+          </div>
+          <div class="project-stack">STACK: <span class="tag">[Python]</span> <span class="tag">[Minitab]</span> <span class="tag">[Multivariate Linear Regression]</span> <span class="tag">[ANOVA]</span> <span class="tag">[VIF]</span></div>
+          <ul class="project-bullets">
+            <li>Multivariate regression R²=<span class="metric">80.29%</span> · 7 predictors via stepwise selection · all p&lt;0.05</li>
+            <li>Full diagnostics: VIF&lt;5, Lack-of-Fit p=<span class="metric">0.099</span> · Awakenings confirmed top predictor</li>
+          </ul>
+        </div>
+
+        <!-- GITHUB REPOS (dynamic) -->
+        <div class="repos-subheader">$ ls ~/github/repos</div>
+        <hr class="repos-subheader-rule">
+        <div id="github-repos">
+          <div class="repos-loading">fetching repositories from github.com/Aakash-Annadurai...<span class="cursor">&#9612;</span></div>
+        </div>
+      </section>
+
+      <!-- PUBLICATIONS -->
+      <section class="section" id="publications">
+        <div class="section-header" data-label="$ PUBLICATIONS"></div>
+        <hr class="section-rule">
+        <div class="pub-entry">
+          <div><span class="pub-year">[2026]</span> <span class="pub-title">"Unsupervised Voice Clustering Using WaveLM, Wav2Vec 2.0, and OpenSMILE with UMAP and HDBSCAN"</span></div>
+          <div class="pub-authors">Vijayakumar · Kauluri · Aakash Annadurai · Gowri G.S. — VIT Bangalore</div>
+          <div class="pub-metrics"><span class="pub-label">METRICS:</span> WaveLM Silhouette <span class="metric">0.627</span> · DB-Index <span class="metric">0.358</span></div>
+        </div>
+      </section>
+
+      <!-- SKILLS -->
+      <section class="section" id="skills">
+        <div class="section-header" data-label="$ SKILLS"></div>
+        <hr class="section-rule">
+
+        <div class="skill-category">
+          <div class="skill-cat-name">MACHINE LEARNING</div>
+          <div class="skill-items">Supervised &amp; Unsupervised Learning · Classification · Regression</div>
+          <div class="skill-items">Clustering (K-Means, HDBSCAN) · Anomaly Detection · Ensemble Methods</div>
+          <div class="skill-items">Dimensionality Reduction (PCA, UMAP) · Explainable AI (SHAP)</div>
+        </div>
+
+        <div class="skill-category">
+          <div class="skill-cat-name">DEEP LEARNING</div>
+          <div class="skill-items">VAE · PyTorch · Neural Networks · Latent Space Modeling</div>
+          <div class="skill-items">Reconstruction-based Anomaly Detection</div>
+        </div>
+
+        <div class="skill-category">
+          <div class="skill-cat-name">METRICS &amp; EVALUATION</div>
+          <div class="skill-items">ROC-AUC · F1-Score · Precision/Recall · R² · RMSE · MAE</div>
+          <div class="skill-items">Silhouette Score · Davies-Bouldin Index</div>
+        </div>
+
+        <div class="skill-category">
+          <div class="skill-cat-name">LIBRARIES &amp; TOOLS</div>
+          <div class="skill-items">Scikit-learn · PyTorch · Pandas · NumPy · Streamlit · Flask</div>
+          <div class="skill-items">React · FastF1 · SHAP · HDBSCAN · Statsmodels · Git · Docker</div>
+        </div>
+
+        <div class="skill-category">
+          <div class="skill-cat-name">LANGUAGES &amp; DATABASES</div>
+          <div class="skill-items">Python · JavaScript · Java · MongoDB · SQLite · SQL</div>
+        </div>
+
+        <div class="skill-category">
+          <div class="skill-cat-name">CONCEPTS</div>
+          <div class="skill-items">Zero-Day Detection · Concept Drift (ADWIN) · MITRE ATT&CK</div>
+          <div class="skill-items">Statistical Inference · ANOVA · Agile/Scrum</div>
+        </div>
+      </section>
+
+      <!-- CONTACT -->
+      <section class="section" id="contact">
+        <div class="section-header" data-label="$ CONTACT"></div>
+        <hr class="section-rule">
+
+        <div class="contact-prompt"><span class="prompt-sym">$</span> cat contact.info</div>
+        <div class="contact-value"><span class="link-key">[EMAIL]</span>  <a href="mailto:aakashannadurai7@gmail.com">aakashannadurai7@gmail.com</a></div>
+
+        <div class="contact-prompt"><span class="prompt-sym">$</span> cat links.info</div>
+        <div class="contact-value"><span class="link-key">[LINKEDIN]</span> <a href="https://linkedin.com/in/aakash-annadurai" target="_blank" rel="noopener">linkedin.com/in/aakash-annadurai</a></div>
+
+        <div class="contact-prompt"><span class="prompt-sym">$</span> cat phone.info</div>
+        <div class="contact-value"><span class="link-key">[PHONE]</span> +91 86105 23216</div>
+
+        <p style="margin-top:16px;color:var(--dim);font-size:11px;">EOF — end of contact output <span class="cursor">&#9612;</span></p>
+      </section>
+
+      <!-- FOOTER -->
+      <footer id="page-footer">
+        <span>Session started: <span id="session-start"></span></span>
+        <span>AAKASH_OS · All rights reserved · [ESC] to quit</span>
+      </footer>
+
+    </main>
+  </div>
+</div>
+
+<!-- MOBILE OVERLAY -->
+<div id="mobile-overlay">
+  <button id="mobile-close">[CLOSE]</button>
+  <a href="#home" class="mobile-nav-link">[~] home</a>
+  <a href="#about" class="mobile-nav-link">[/about] profile</a>
+  <a href="#experience" class="mobile-nav-link">[/exp] experience</a>
+  <a href="#education" class="mobile-nav-link">[/edu] education</a>
+  <a href="#projects" class="mobile-nav-link">[/projects] projects</a>
+  <a href="#publications" class="mobile-nav-link">[/pub] publications</a>
+  <a href="#skills" class="mobile-nav-link">[/skills] skills</a>
+  <a href="#contact" class="mobile-nav-link">[/contact] contact</a>
+</div>
+
+<!-- STATUS BAR -->
+<div id="status-bar">
+  <span>SCROLL: <span id="scroll-pct">0%</span></span>
+  <span class="status-section" id="status-section">home</span>
+  <span>[&#8593;&#8595;] navigate</span>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── HELPERS ── */
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+
+  /* ── CLOCK ── */
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const s = String(now.getSeconds()).padStart(2, '0');
+    $('#sys-clock').textContent = h + ':' + m + ':' + s;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  /* ── SESSION START & LAST LOGIN ── */
+  const sessionNow = new Date();
+  const dateStr = sessionNow.toLocaleDateString('en-US', {
+    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+  });
+  const timeStr = sessionNow.toLocaleTimeString('en-US', { hour12: false });
+  if ($('#session-start')) $('#session-start').textContent = dateStr + ' ' + timeStr;
+  if ($('#last-login')) $('#last-login').textContent = dateStr + ' ' + timeStr;
+
+  /* ═══════════════════════════════════════
+     BOOT SEQUENCE
+     ═══════════════════════════════════════ */
+  const bootScreen = $('#boot-screen');
+  const mainApp = $('#main-app');
+  const bootLines = $$('#boot-lines .boot-line');
+  let bootDone = false;
+
+  function endBoot() {
+    if (bootDone) return;
+    bootDone = true;
+    bootScreen.classList.add('hidden');
+    mainApp.style.display = 'flex';
+    requestAnimationFrame(() => {
+      mainApp.classList.add('visible');
+    });
+    setTimeout(() => {
+      bootScreen.style.display = 'none';
+    }, 600);
+    initSectionObserver();
+  }
+
+  $('#skip-boot').addEventListener('click', function (e) {
+    e.stopPropagation();
+    /* Show all boot text instantly */
+    bootLines.forEach(line => {
+      line.textContent = line.dataset.text;
+    });
+    endBoot();
+  });
+
+  document.addEventListener('keydown', function bootKey(e) {
+    if (!bootDone && bootCurrentLine > 0) {
+      bootLines.forEach(line => {
+        line.textContent = line.dataset.text;
+      });
+      endBoot();
+      document.removeEventListener('keydown', bootKey);
+    }
+  });
+
+  let bootCurrentLine = 0;
+  let bootCharIdx = 0;
+  let bootTimer = null;
+
+  function typeBoot() {
+    if (bootDone) return;
+    if (bootCurrentLine >= bootLines.length) {
+      setTimeout(endBoot, 300);
+      return;
+    }
+    const line = bootLines[bootCurrentLine];
+    const text = line.dataset.text;
+    if (bootCharIdx < text.length) {
+      line.textContent = text.slice(0, bootCharIdx + 1);
+      bootCharIdx++;
+      bootTimer = setTimeout(typeBoot, 20);
+    } else {
+      bootCurrentLine++;
+      bootCharIdx = 0;
+      bootTimer = setTimeout(typeBoot, 100);
+    }
+  }
+  typeBoot();
+
+  /* ═══════════════════════════════════════
+     SECTION OBSERVER — breadcrumb + sidebar + status + type-in headers
+     ═══════════════════════════════════════ */
+  const sectionIds = ['home', 'about', 'experience', 'education', 'projects', 'publications', 'skills', 'contact'];
+  const breadcrumbMap = {
+    home: '~/home',
+    about: '~/about',
+    experience: '~/exp',
+    education: '~/edu',
+    projects: '~/projects',
+    publications: '~/pub',
+    skills: '~/skills',
+    contact: '~/contact'
+  };
+  const sidebarLinks = $$('#sidebar nav a');
+  const typedHeaders = new Set();
+
+  function initSectionObserver() {
+    const contentArea = $('#content-area');
+    if (!contentArea) return;
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          /* breadcrumb */
+          $('#breadcrumb').textContent = breadcrumbMap[id] || '~/' + id;
+          /* sidebar active */
+          sidebarLinks.forEach(a => a.classList.remove('active'));
+          const match = document.querySelector('#sidebar nav a[href="#' + id + '"]');
+          if (match) match.classList.add('active');
+          /* status bar */
+          $('#status-section').textContent = id;
+          /* type header once */
+          typeHeader(entry.target);
+        }
+      });
+    }, {
+      root: contentArea,
+      threshold: 0.25
+    });
+
+    sectionIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    /* scroll percentage */
+    contentArea.addEventListener('scroll', function () {
+      const pct = Math.round((contentArea.scrollTop / (contentArea.scrollHeight - contentArea.clientHeight)) * 100) || 0;
+      $('#scroll-pct').textContent = pct + '%';
+    });
+  }
+
+  /* type-in header effect */
+  function typeHeader(section) {
+    const header = section.querySelector('.section-header');
+    if (!header) return;
+    const label = header.dataset.label;
+    if (!label) return;
+    if (typedHeaders.has(header)) return;
+    typedHeaders.add(header);
+    header.textContent = '';
+    let i = 0;
+    function tick() {
+      if (i <= label.length) {
+        header.textContent = label.slice(0, i);
+        i++;
+        setTimeout(tick, 40);
+      }
+    }
+    tick();
+  }
+  /* Type the HOME header immediately (it's already visible) */
+  const homeSection = document.getElementById('home');
+  if (homeSection) {
+    const h = homeSection.querySelector('.section-header');
+    if (h) typedHeaders.add(h);
+  }
+
+  /* ═══════════════════════════════════════
+     KEYBOARD NAVIGATION
+     ═══════════════════════════════════════ */
+  document.addEventListener('keydown', function (e) {
+    if (bootDone === false) return;
+    const key = e.key;
+    const num = parseInt(key, 10);
+    if (num >= 1 && num <= sectionIds.length) {
+      e.preventDefault();
+      const target = document.getElementById(sectionIds[num - 1]);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        /* also scroll the content area */
+        const contentArea = $('#content-area');
+        if (contentArea) {
+          contentArea.scrollTo({
+            top: target.offsetTop - 8,
+            behavior: 'smooth'
+          });
+        }
+      }
+    }
+  });
+
+  /* ═══════════════════════════════════════
+     SIDEBAR LINK CLICKS
+     ═══════════════════════════════════════ */
+  sidebarLinks.forEach(link => {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      const id = this.getAttribute('href').replace('#', '');
+      const target = document.getElementById(id);
+      if (target) {
+        const contentArea = $('#content-area');
+        contentArea.scrollTo({
+          top: target.offsetTop - 8,
+          behavior: 'smooth'
+        });
+      }
+    });
+  });
+
+  /* ═══════════════════════════════════════
+     MOBILE MENU
+     ═══════════════════════════════════════ */
+  const mobileOverlay = $('#mobile-overlay');
+  $('#mobile-menu-btn').addEventListener('click', function () {
+    mobileOverlay.classList.add('open');
+  });
+  $('#mobile-close').addEventListener('click', function () {
+    mobileOverlay.classList.remove('open');
+  });
+  $$('.mobile-nav-link').forEach(link => {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      mobileOverlay.classList.remove('open');
+      const id = this.getAttribute('href').replace('#', '');
+      const target = document.getElementById(id);
+      if (target) {
+        const contentArea = $('#content-area');
+        contentArea.scrollTo({
+          top: target.offsetTop - 8,
+          behavior: 'smooth'
+        });
+      }
+    });
+  });
+
+  /* ═══════════════════════════════════════
+     GITHUB REPOS — fetch from API
+     ═══════════════════════════════════════ */
+  const GITHUB_USER = 'Aakash-Annadurai';
+  const reposContainer = document.getElementById('github-repos');
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+  }
+
+  function renderRepos(repos) {
+    /* Sort by pushed_at descending */
+    repos.sort(function(a, b) {
+      return new Date(b.pushed_at) - new Date(a.pushed_at);
+    });
+
+    var html = '';
+    repos.forEach(function(repo) {
+      var desc = repo.description || 'No description';
+      if (desc.length > 140) desc = desc.slice(0, 137) + '...';
+      /* Escape HTML entities */
+      desc = desc.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      var name = repo.name.replace(/-/g, ' ');
+      var lang = repo.language || '—';
+      var stars = repo.stargazers_count;
+      var forks = repo.forks_count;
+      var updated = formatDate(repo.pushed_at);
+      var size = repo.size >= 1024 ? (repo.size / 1024).toFixed(1) + ' MB' : repo.size + ' KB';
+
+      html += '<a class="repo-card" href="' + repo.html_url + '" target="_blank" rel="noopener">';
+      html += '<div class="repo-title-row">';
+      html += '<span class="repo-name">' + name + '</span>';
+      html += '<span class="repo-lang">[' + lang + ']</span>';
+      html += '</div>';
+      html += '<div class="repo-desc">' + desc + '</div>';
+      html += '<div class="repo-meta">';
+      html += '<span>updated: ' + updated + '</span>';
+      html += '<span>size: ' + size + '</span>';
+      if (stars > 0) html += '<span>stars: ' + stars + '</span>';
+      if (forks > 0) html += '<span>forks: ' + forks + '</span>';
+      html += '</div>';
+      html += '</a>';
+    });
+
+    reposContainer.innerHTML = html;
+  }
+
+  function fetchGitHubRepos() {
+    fetch('https://api.github.com/users/' + GITHUB_USER + '/repos?sort=pushed&per_page=30')
+      .then(function(res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function(repos) {
+        /* Filter out forks */
+        var own = repos.filter(function(r) { return !r.fork; });
+        if (own.length === 0) {
+          reposContainer.innerHTML = '<div class="repos-loading">no public repositories found.</div>';
+          return;
+        }
+        renderRepos(own);
+      })
+      .catch(function(err) {
+        reposContainer.innerHTML = '<div class="repos-loading">error fetching repos: ' + err.message + ' — <a href="https://github.com/' + GITHUB_USER + '" target="_blank" rel="noopener">view on GitHub</a></div>';
+      });
+  }
+
+  /* Fetch after boot completes */
+  var origEndBoot = endBoot;
+  /* repos fetch kicks off immediately (runs in background) */
+  fetchGitHubRepos();
+
+})();
+</script>
+</body>
+</html>
